@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Army TM Lookup</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;500;600;700&display=swap');
+
+    :root {
+      --od-green: #4a5240;
+      --od-light: #6b7560;
+      --od-dark: #2d3228;
+      --khaki: #c8b87a;
+      --khaki-light: #e8d89a;
+      --khaki-dim: #9a8a5a;
+      --bg: #1a1c17;
+      --bg2: #22251e;
+      --bg3: #2a2e24;
+      --text: #d4cdb0;
+      --text-muted: #7a7560;
+      --border: #3a3e30;
+      --accent: #8fa060;
+      --accent-bright: #b0c878;
+      --red: #c04040;
+      --mono: 'Share Tech Mono', monospace;
+      --sans: 'Barlow', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Grid texture overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(74,82,64,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(74,82,64,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .star-badge {
+      width: 40px;
+      height: 40px;
+      background: var(--od-green);
+      border: 2px solid var(--khaki-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      font-family: var(--mono);
+      font-size: 1.4rem;
+      color: var(--khaki);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .header p {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-family: var(--mono);
+      letter-spacing: 0.06em;
+      margin-top: 0.3rem;
+    }
+
+    .classification-bar {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.75rem;
+      display: inline-block;
+      margin-top: 0.75rem;
+    }
+
+    /* Search form */
+    .search-panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .search-panel label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--accent-bright);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .search-input {
+      flex: 1;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--od-light);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 1rem;
+      padding: 0.65rem 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      border-left-color: var(--accent-bright);
+    }
+
+    .search-btn {
+      background: var(--od-green);
+      border: 1px solid var(--accent);
+      color: var(--khaki-light);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0.65rem 1.4rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .search-btn:hover {
+      background: var(--accent);
+      color: var(--od-dark);
+    }
+
+    .search-hint {
+      margin-top: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    /* Error */
+    .alert {
+      background: rgba(192,64,64,0.12);
+      border: 1px solid var(--red);
+      border-left: 4px solid var(--red);
+      padding: 0.85rem 1rem;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: #e08080;
+      margin-bottom: 1.5rem;
+    }
+
+    .alert::before { content: '⚠ ERROR: '; }
+
+    /* Results */
+    .results-header {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .results-header h2 {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--accent-bright);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .result-count {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .results-table thead tr {
+      background: var(--od-dark);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .results-table th {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--khaki);
+      padding: 0.6rem 0.85rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .results-table td {
+      padding: 0.7rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .results-table tbody tr {
+      transition: background 0.1s;
+    }
+
+    .results-table tbody tr:hover {
+      background: var(--bg3);
+    }
+
+    .pub-number {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--accent-bright);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pub-title {
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .pub-date {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--khaki);
+      white-space: nowrap;
+    }
+
+    .pub-status {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      padding: 0.15rem 0.45rem;
+      text-transform: uppercase;
+    }
+
+    .status-active {
+      background: rgba(143,160,96,0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent-bright);
+    }
+
+    .status-inactive {
+      background: rgba(192,64,64,0.1);
+      border: 1px solid rgba(192,64,64,0.4);
+      color: #c08080;
+    }
+
+    .pub-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+    }
+
+    .pub-link:hover { color: var(--accent-bright); text-decoration: underline; }
+
+    /* No results */
+    .no-results {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      border: 1px dashed var(--border);
+    }
+
+    .no-results .no-results-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+
+    /* Landing state */
+    .landing {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .landing p {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.8;
+    }
+
+    .landing .example-list {
+      margin-top: 1.25rem;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      text-align: left;
+    }
+
+    .example-pill {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .example-pill:hover { border-color: var(--accent); color: var(--accent-bright); }
+
+    /* Footer */
+    .footer {
+      margin-top: 3rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-align: center;
+      letter-spacing: 0.08em;
+    }
+
+    @media (max-width: 600px) {
+      .search-row { flex-direction: column; }
+      .results-table { font-size: 0.8rem; }
+      .results-table th, .results-table td { padding: 0.5rem 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="header">
+    <div class="header-top">
+      <div class="star-badge">★</div>
+      <div>
+        <h1>Army Publications Lookup</h1>
+        <p>armypubs.army.mil · Technical Manual Date Search</p>
+      </div>
+    </div>
+    <span class="classification-bar">UNCLASSIFIED // PUBLIC DOMAIN</span>
+  </header>
+
+  <!-- Search Form -->
+  <div class="search-panel">
+    <form method="POST" action="/">
+      <label for="query">Publication Number or Title</label>
+      <div class="search-row">
+        <input
+          class="search-input"
+          type="text"
+          id="query"
+          name="query"
+          value="{{ query }}"
+          placeholder="e.g. TM 9-2320-272-10"
+          autocomplete="off"
+          autofocus
+        >
+        <button class="search-btn" type="submit">▶ Search</button>
+      </div>
+      <p class="search-hint">Enter a TM number (full or partial), title keyword, or form number. Active publications only.</p>
+    </form>
+  </div>
+
+  <!-- Error -->
+  {% if error %}
+  <div class="alert">{{ error }}</div>
+  {% endif %}
+
+  <!-- Results -->
+  {% if searched and not error %}
+    {% if results %}
+    <div class="results-header">
+      <h2>Results</h2>
+      <span class="result-count">{{ results|length }} record(s) found for "{{ query }}"</span>
+    </div>
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Pub / Form No.</th>
+          <th>Title</th>
+          <th>Pub Date</th>
+          <th>Status</th>
+          <th>Proponent</th>
+          <th>Link</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td><span class="pub-number">{{ r.number }}</span></td>
+          <td><span class="pub-title">{{ r.title }}</span></td>
+          <td><span class="pub-date">{{ r.date if r.date else '—' }}</span></td>
+          <td>
+            <span class="pub-status {{ 'status-active' if r.status|lower == 'active' else 'status-inactive' }}">
+              {{ r.status if r.status else '—' }}
+            </span>
+          </td>
+          <td style="font-size:0.8rem;color:var(--text-muted)">{{ r.proponent if r.proponent else '—' }}</td>
+          <td>
+            {% if r.url %}
+            <a class="pub-link" href="{{ r.url }}" target="_blank" rel="noopener">↗ Details</a>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p style="margin-top:0.75rem;font-family:var(--mono);font-size:0.72rem;color:var(--text-muted)">
+      ★ Pub dates for top 5 results enriched from Details page · Results capped at 20
+    </p>
+
+    {% else %}
+    <div class="no-results">
+      <div class="no-results-icon">◻</div>
+      <p>No active publications found for "{{ query }}".</p>
+      <p style="margin-top:0.5rem;font-size:0.75rem;">Try a shorter search term or partial number (e.g. "9-2320" instead of the full TM number).</p>
+    </div>
+    {% endif %}
+
+  {% elif not searched %}
+  <!-- Landing state -->
+  <div class="landing">
+    <p>Enter a Technical Manual number above to retrieve its most recent publication date.</p>
+    <div class="example-list">
+      <span class="example-pill" onclick="setQuery('TM 9-2320-272-10')">TM 9-2320-272-10</span>
+      <span class="example-pill" onclick="setQuery('TM 11-5820')">TM 11-5820</span>
+      <span class="example-pill" onclick="setQuery('TM 4-02')">TM 4-02</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <footer class="footer">
+    Data source: Army Publishing Directorate · armypubs.army.mil · For official use — verify currency before operations
+  </footer>
+
+</div>
+
+<script>
+  function setQuery(val) {
+    document.getElementById('query').value = val;
+    document.getElementById('query').focus();
+  }
+</script>
+</body>
+</html>
